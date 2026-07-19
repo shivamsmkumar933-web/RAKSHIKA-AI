@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0F0F12;
+  --color-surface: #1A1A1E;
+  --color-primary: #A5F3FC;
+  --color-secondary: #C084FC;
+  --color-accent: #F472B6;
+  --color-text-main: #FFFFFF;
+  --color-text-dim: #94A3B8;
+  --color-outline: rgba(255, 255, 255, 0.1);
+
+  --font-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+/* Apply general body background and font matching the Geometric Balance theme */
+body {
+  background-color: #0F0F12;
+  color: #FFFFFF;
+  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Glass panel style */
+.glass {
+  background: rgba(26, 26, 30, 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Role selection cards & decorative items */
+.role-card-geometric {
+  position: relative;
+  background: #1A1A1E;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.role-card-geometric::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle at center, rgba(165, 243, 252, 0.05) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Logo ring decorative element */
+.logo-ring {
+  width: 48px;
+  height: 48px;
+  border: 2px solid #A5F3FC;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 20px rgba(165, 243, 252, 0.3);
+}
+
+/* Standard scrollbars matching dark theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}

@@ -1,0 +1,141 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Secure base helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Helper for self-checks
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Role helpers using get() lookups
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isGuardian() {
+      return isSignedIn() && getUserRole() == 'guardian';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && getUserRole() == 'admin';
+    }
+
+    // Validate UserProfile structure and prevent identity spoofing
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'dob', 'gender', 'profession', 'email', 'phone', 'role', 'createdAt'])
+        && data.keys().size() <= 12
+        && data.uid == request.auth.uid
+        && data.fullName is string && data.fullName.size() <= 100
+        && data.dob is string && data.dob.size() <= 50
+        && data.gender in ['female', 'male', 'non-binary', 'prefer-not-to-say']
+        && data.profession is string && data.profession.size() <= 50
+        && data.email is string && data.email.size() <= 100
+        && data.phone is string && data.phone.size() <= 20
+        && data.role in ['user', 'guardian', 'admin']
+        && (!('instagram' in data) || (data.instagram is string && data.instagram.size() <= 50))
+        && (!('snapchat' in data) || (data.snapchat is string && data.snapchat.size() <= 50))
+        && (!('aiPreference' in data) || (data.aiPreference in ['friendly', 'professional', 'assertive', 'empathetic']));
+    }
+
+    // Validate SafetyContact fields
+    function isValidSafetyContact(data) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'relation', 'userId', 'createdAt'])
+        && data.keys().size() <= 7
+        && data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() <= 100
+        && data.phone is string && data.phone.size() <= 20
+        && data.relation in ['Parent', 'Guardian', 'Friend', 'College', 'School', 'Relative']
+        && data.userId == request.auth.uid
+        && (!('contactPerson' in data) || (data.contactPerson is string && data.contactPerson.size() <= 100));
+    }
+
+    // Validate TelemetryState fields
+    function isValidTelemetry(data) {
+      return data.keys().hasAll(['battery', 'charging', 'networkType', 'signalStrength', 'heartRate', 'steps', 'stressIndex', 'activity', 'latitude', 'longitude', 'updatedAt'])
+        && data.keys().size() == 11
+        && data.battery is number && data.battery >= 0 && data.battery <= 100
+        && data.charging is bool
+        && data.networkType is string && data.networkType.size() <= 20
+        && data.signalStrength is number
+        && data.heartRate is number
+        && data.steps is number
+        && data.stressIndex is number
+        && data.activity in ['walking', 'running', 'stationary', 'driving']
+        && data.latitude is number
+        && data.longitude is number;
+    }
+
+    // Validate EmergencySession fields
+    function isValidEmergencySession(data) {
+      return data.keys().hasAll(['id', 'status', 'latitude', 'longitude', 'triggeredAt', 'triggerType'])
+        && data.keys().size() <= 8
+        && data.id is string && data.id.size() <= 128
+        && data.status in ['active', 'resolved']
+        && data.latitude is number
+        && data.longitude is number
+        && data.triggerType is string && data.triggerType.size() <= 50;
+    }
+
+    // User Profile matching rules
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isGuardian() || isAdmin();
+      allow create: if isOwner(userId) && isValidUserProfile(incoming());
+      allow update: if isOwner(userId) 
+        && isValidUserProfile(incoming())
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt;
+
+      // SafetyContacts subcollection
+      match /contacts/{contactId} {
+        allow list, get: if isOwner(userId) || isGuardian() || isAdmin();
+        allow create: if isOwner(userId) 
+          && isValidId(contactId) 
+          && isValidSafetyContact(incoming());
+        allow update: if isOwner(userId) 
+          && isValidId(contactId)
+          && isValidSafetyContact(incoming())
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId);
+      }
+
+      // Telemetry latest status
+      match /telemetry/latest {
+        allow get: if isOwner(userId) || isGuardian() || isAdmin();
+        allow create, write, update: if isOwner(userId) && isValidTelemetry(incoming());
+      }
+
+      // Emergencies subcollection
+      match /emergencies/{emergencyId} {
+        allow list, get: if isOwner(userId) || isGuardian() || isAdmin();
+        allow create: if isOwner(userId) && isValidId(emergencyId) && isValidEmergencySession(incoming());
+        allow update: if (isOwner(userId) || isGuardian() || isAdmin())
+          && isValidId(emergencyId)
+          && isValidEmergencySession(incoming())
+          && incoming().triggeredAt == existing().triggeredAt;
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+  }
+}

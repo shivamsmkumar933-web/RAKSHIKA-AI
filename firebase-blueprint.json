@@ -1,0 +1,91 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile metadata including role, contact details, and preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique user ID matching Firebase Auth UID" },
+        "fullName": { "type": "string", "maxLength": 100, "description": "User's full name" },
+        "dob": { "type": "string", "format": "date", "description": "Date of birth" },
+        "gender": { "type": "string", "enum": ["female", "male", "non-binary", "prefer-not-to-say"], "description": "Gender selection" },
+        "profession": { "type": "string", "maxLength": 50, "description": "User's current profession" },
+        "email": { "type": "string", "format": "email", "description": "Primary email address" },
+        "phone": { "type": "string", "pattern": "^\\+?[0-9]{10,15}$", "description": "Primary contact number" },
+        "instagram": { "type": "string", "maxLength": 50, "description": "Instagram handle" },
+        "snapchat": { "type": "string", "maxLength": 50, "description": "Snapchat username" },
+        "aiPreference": { "type": "string", "enum": ["friendly", "professional", "assertive", "empathetic"], "description": "Companion personality mode" },
+        "role": { "type": "string", "enum": ["user", "guardian", "admin"], "description": "Access control role" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Profile creation timestamp" }
+      },
+      "required": ["uid", "fullName", "dob", "gender", "profession", "email", "phone", "role", "createdAt"]
+    },
+    "SafetyContact": {
+      "title": "SafetyContact",
+      "description": "Safety contacts of different types collected for the user's Trusted Circle",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Contact unique document identifier" },
+        "name": { "type": "string", "maxLength": 100, "description": "Name of contact or institution" },
+        "phone": { "type": "string", "pattern": "^\\+?[0-9]{10,15}$", "description": "Contact phone number" },
+        "relation": { "type": "string", "enum": ["Parent", "Guardian", "Friend", "College", "School", "Relative"], "description": "The category of the contact node" },
+        "contactPerson": { "type": "string", "maxLength": 100, "description": "Specific contact person if contact is an institution" },
+        "userId": { "type": "string", "description": "The UID of the user who owns this contact" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["id", "name", "phone", "relation", "userId", "createdAt"]
+    },
+    "TelemetryState": {
+      "title": "TelemetryState",
+      "description": "Real-time background metrics of a ward including battery level, network speed, and heart-rate metrics",
+      "type": "object",
+      "properties": {
+        "battery": { "type": "number", "description": "Ward's device battery percentage (0-100)" },
+        "charging": { "type": "boolean", "description": "Whether the ward's device is plugged in" },
+        "networkType": { "type": "string", "maxLength": 20, "description": "Network carrier type e.g. 5G, Wi-Fi" },
+        "signalStrength": { "type": "number", "description": "Cellular signal strength bars (1-4)" },
+        "heartRate": { "type": "number", "description": "Biometric pulse indicator (bpm)" },
+        "steps": { "type": "number", "description": "Daily motion steps counts" },
+        "stressIndex": { "type": "number", "description": "Computed stress metric from sensors (0-100)" },
+        "activity": { "type": "string", "enum": ["walking", "running", "stationary", "driving"], "description": "Inferred physical kinetic state" },
+        "latitude": { "type": "number", "description": "Current geolocated latitude" },
+        "longitude": { "type": "number", "description": "Current geolocated longitude" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Time of telemetry synchronization" }
+      },
+      "required": ["battery", "charging", "networkType", "signalStrength", "heartRate", "steps", "stressIndex", "activity", "latitude", "longitude", "updatedAt"]
+    },
+    "EmergencySession": {
+      "title": "EmergencySession",
+      "description": "Active alert timeline log with media streams including photo, video, and audio triggers",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique session ID" },
+        "status": { "type": "string", "enum": ["active", "resolved"], "description": "Status of the panic override" },
+        "latitude": { "type": "number", "description": "Latitude at trigger time" },
+        "longitude": { "type": "number", "description": "Longitude at trigger time" },
+        "triggeredAt": { "type": "string", "format": "date-time", "description": "Trigger date-time" },
+        "triggerType": { "type": "string", "maxLength": 50, "description": "Heuristic event type" },
+        "resolvedAt": { "type": "string", "format": "date-time", "description": "Resolution time if resolved" }
+      },
+      "required": ["id", "status", "latitude", "longitude", "triggeredAt", "triggerType"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User account documents stored by authenticating user ID"
+    },
+    "users/{userId}/contacts/{contactId}": {
+      "schema": "SafetyContact",
+      "description": "Collected emergency network contacts for Parents, Guardians, Friends, Colleges, Schools, and Relatives"
+    },
+    "users/{userId}/telemetry/latest": {
+      "schema": "TelemetryState",
+      "description": "Continual non-PII sensor, power, connectivity, and heart-rate telemetry for safety dashboard sync"
+    },
+    "users/{userId}/emergencies/{emergencyId}": {
+      "schema": "EmergencySession",
+      "description": "Live active SOS alerts with geolocations, sensor recordings, and progress timelines"
+    }
+  }
+}
